@@ -1,0 +1,1290 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rocket Soccer Ultimate 3v3</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#07101e;color:white;font-family:Arial,sans-serif;touch-action:none;overscroll-behavior:none}
+canvas{display:block;width:100vw;height:100vh}
+html,body{width:100%;height:100%;overscroll-behavior:none}
+#hud{position:absolute;top:15px;left:0;width:100%;text-align:center;pointer-events:none}
+#score{font-size:clamp(24px,4vw,42px);font-weight:900;text-shadow:0 3px 12px #000}
+#clock{font-size:24px;font-weight:bold;margin-top:3px;text-shadow:0 2px 6px #000}
+#status{font-size:18px;color:#ffe27a;margin-top:5px;text-shadow:0 2px 5px #000}
+#boostPanel{position:fixed;bottom:12px;left:14px;background:#071525d9;border:1px solid #ffffff30;border-radius:12px;padding:10px 12px;min-width:min(210px,45vw);z-index:5}
+#boostBar{height:16px;background:#26364b;border-radius:8px;overflow:hidden;margin-top:8px}
+#boostFill{height:100%;width:100%;background:linear-gradient(90deg,#ff8b21,#ffe35b);transition:width .1s}
+#boostNumber{font-size:23px;font-weight:bold;margin-top:5px}
+#controls{position:fixed;right:14px;top:14px;width:min(230px,calc(100vw - 28px));padding:10px 12px;border:1px solid #ffffff30;border-radius:12px;background:#071525c9;text-align:left;font-size:13px;line-height:1.55;color:#e5efff;text-shadow:0 1px 5px #000;z-index:5}
+#centerMessage{position:absolute;top:38%;width:100%;text-align:center;font-size:48px;font-weight:900;text-shadow:0 4px 12px black;pointer-events:none}
+#menu,#pause{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#04101deF,#102a49eF)}
+#pause{display:none;background:#0009}
+.panel{width:min(520px,92vw);padding:32px;text-align:center;border-radius:22px;background:linear-gradient(145deg,#172e4c,#08192b);border:1px solid #4bb7ff66;box-shadow:0 0 50px #009dff22}
+h1{font-size:clamp(34px,7vw,58px);margin:0;color:#55c2ff;text-shadow:0 0 20px #159dff55}
+h2{margin:10px 0;color:#fff}
+p{color:#d1e4f6;line-height:1.6}
+button{border:0;border-radius:10px;padding:14px 28px;margin:8px;font-size:19px;font-weight:bold;background:linear-gradient(135deg,#28a7ff,#0875e5);color:white;cursor:pointer}
+button:hover{filter:brightness(1.2);transform:translateY(-1px)}
+.small{font-size:13px;color:#a8c4de}
+@media(max-width:700px){#hud{top:8px}#clock{font-size:20px}#status{font-size:14px}#controls{top:auto;bottom:12px;right:12px;width:min(190px,52vw);font-size:11px;line-height:1.4;padding:8px}#boostPanel{bottom:12px;left:12px;min-width:130px;padding:8px 10px}#boostNumber{font-size:19px}#boostBar{height:12px}}
+
+#settingsOverlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000c;z-index:20;padding:14px}
+#settingsPanel{width:min(560px,96vw);max-height:90vh;overflow:auto;text-align:left}
+.bindRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #ffffff20}
+.bindRow button{min-width:120px;padding:9px 14px;font-size:15px;margin:0}
+#bindHint{color:#ffe27a;min-height:24px}
+
+#modePanel{display:none}
+.modeGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.modeGrid button{margin:0;padding:13px 10px;font-size:17px}
+#modeInfo{min-height:54px;color:#cfe7ff;line-height:1.5}
+@media(max-width:500px){.modeGrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div id="hud">
+ <div id="score"><span style="color:#42aaff">BLUE 0</span> - <span style="color:#ff5555">0 RED</span></div>
+ <div id="clock">3:00</div>
+ <div id="status">ROCKET SOCCER 3v3</div>
+</div>
+
+<div id="boostPanel">
+ <b>ROCKET BOOST</b>
+ <div id="boostBar"><div id="boostFill"></div></div>
+ <div id="boostNumber">100%</div>
+</div>
+
+<div id="controls">
+<b>CONTROLS</b><br>
+W / S — Drive<br>
+A / D — Steer<br>
+SPACE — Jump / Double Jump<br>
+SHIFT — Boost<br>
+F — Dodge<br>
+C — Camera<br>
+ESC — Pause
+</div>
+
+<div id="centerMessage"></div>
+
+<div id="menu">
+ <div class="panel" id="menuPanel">
+  <h1>ROCKET SOCCER</h1>
+  <h2>ULTIMATE 3v3</h2>
+  <p>Choose your game mode.</p>
+  <div class="modeGrid">
+   <button id="onlineButton">🌐 ONLINE</button>
+   <button id="rankedButton">🏆 RANKED</button>
+   <button id="partyButton">👥 PARTY</button>
+   <button id="localButton">🕹️ LOCAL PLAY</button>
+  </div>
+  <button id="settingsButton">⚙️ SETTINGS / KEYBINDS</button>
+  <p class="small">WASD · SPACE · SHIFT · F</p>
+  <p class="small">Online & ranked require the multiplayer server.</p>
+ </div>
+ <div class="panel" id="modePanel">
+  <h1 id="modeTitle" style="font-size:34px">ONLINE</h1>
+  <p id="modeInfo">Connect to the multiplayer server to find a match.</p>
+  <div id="serverConnectBox" style="margin:10px 0">
+   <input id="serverUrl" placeholder="Multiplayer server URL (https://...)" style="padding:10px;border-radius:8px;width:90%;font-size:14px" value="">
+   <button id="connectServerButton">CONNECT</button>
+   <p id="networkStatus" class="small">Not connected</p>
+  </div>
+  <div id="matchControls" style="display:none">
+   <button id="findMatchButton">FIND ONLINE MATCH</button>
+   <button id="findRankedButton">FIND RANKED MATCH</button>
+   <button id="createPartyButton">CREATE PRIVATE ROOM</button>
+   <p id="roomCodeDisplay" style="font-size:24px;font-weight:bold"></p>
+   <input id="partyCodeInput" placeholder="Enter room code" maxlength="8" style="padding:12px;border-radius:8px;width:80%;font-size:18px;text-align:center">
+   <button id="joinPartyButton">JOIN PRIVATE ROOM</button>
+  </div>
+
+  <button id="modeBackButton">BACK</button>
+ </div>
+</div>
+
+
+<div id="settingsOverlay">
+ <div class="panel" id="settingsPanel">
+  <h1 style="font-size:34px">SETTINGS</h1>
+  <h2>KEYBINDS</h2>
+  <p>Click a key button, then press the key you want to use.</p>
+  <div id="bindRows"></div>
+  <p id="bindHint"></p>
+  <button id="resetBindsButton">RESET DEFAULTS</button>
+  <button id="closeSettingsButton">DONE</button>
+ </div>
+</div>
+
+<div id="pause">
+ <div class="panel">
+  <h1>PAUSED</h1>
+  <button id="resumeButton">RESUME</button>
+  <button id="restartButton">RESTART</button>
+  <button id="mainMenuButton">MAIN MENU</button>
+ </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+"use strict";
+
+/* ======================================================
+   ROCKET SOCCER ULTIMATE - 3v3
+   Patched: platform SDK lifecycle, lower ball shots,
+   AI boost accounting, spoiler attachment, input scroll.
+   Online ranked still requires a server/backend.
+====================================================== */
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x86c8ff);
+scene.fog=new THREE.Fog(0x86c8ff,110,260);
+
+const camera=new THREE.PerspectiveCamera(78,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.1;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xc9e6ff,0x26354a,2.0));
+
+const sun=new THREE.DirectionalLight(0xffffff,2.6);
+sun.position.set(-35,70,30);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-110;
+sun.shadow.camera.right=110;
+sun.shadow.camera.top=110;
+sun.shadow.camera.bottom=-110;
+scene.add(sun);
+
+const clock=new THREE.Clock();
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+
+const ARENA={W:90,L:150,H:18,GOAL_W:26,GOAL_H:12};
+const BALL_R=3;
+const CAR={ACCEL:38,MAX:34,BOOST:55,TURN:2.5};
+const GRAVITY=24;
+
+let cars=[],player,ball;
+let netSocket=null,netMode="",netRoom="",netTeam="blue",remotePlayer=null,netHost=false,netActive=false,netState=null,netSyncTimer=null;
+let running=false,paused=false;
+let gameTime=180,blueScore=0,redScore=0;
+let cameraMode=0;
+let boost=100;
+let goalTimer=0,goalFlash=0;
+let gameOver=false;
+let keys={};
+let particles=[];
+let boostPads=[];
+let lastGoalTeam="";
+let centerMessage="";
+let messageTime=0;
+
+const ui={
+ score:document.getElementById("score"),
+ clock:document.getElementById("clock"),
+ status:document.getElementById("status"),
+ boostFill:document.getElementById("boostFill"),
+ boostNumber:document.getElementById("boostNumber"),
+ message:document.getElementById("centerMessage"),
+ menu:document.getElementById("menu"),
+ pause:document.getElementById("pause"),
+ menuPanel:document.getElementById("menuPanel")
+};
+
+// Remappable keyboard controls. Saved locally in this browser.
+const DEFAULT_BINDS={forward:"w",backward:"s",left:"a",right:"d",jump:" ",boost:"shift",dodge:"f",camera:"c",pause:"escape"};
+let keyBinds={...DEFAULT_BINDS};
+try{
+ const savedBinds=JSON.parse(localStorage.getItem("rocketSoccerKeyBinds")||"null");
+ if(savedBinds)for(const action of Object.keys(DEFAULT_BINDS)){
+  if(typeof savedBinds[action]==="string")keyBinds[action]=savedBinds[action];
+ }
+}catch(error){}
+let waitingForBind=null;
+const bindNames={forward:"Drive forward",backward:"Drive backward",left:"Steer left",right:"Steer right",jump:"Jump / double jump",boost:"Boost",dodge:"Dodge",camera:"Change camera",pause:"Pause"};
+function keyLabel(key){
+ if(key===" ")return "SPACE";
+ if(key==="shift")return "SHIFT";
+ if(key==="escape")return "ESC";
+ return key.length===1?key.toUpperCase():key.toUpperCase();
+}
+function saveBinds(){
+ try{localStorage.setItem("rocketSoccerKeyBinds",JSON.stringify(keyBinds));}catch(error){}
+ renderBindRows();
+}
+function renderBindRows(){
+ const root=document.getElementById("bindRows");
+ if(!root)return;
+ root.innerHTML="";
+ for(const action of Object.keys(DEFAULT_BINDS)){
+  const row=document.createElement("div");
+  row.className="bindRow";
+  const label=document.createElement("b");
+  label.textContent=bindNames[action];
+  const button=document.createElement("button");
+  button.textContent=waitingForBind===action?"PRESS A KEY":keyLabel(keyBinds[action]);
+  button.onclick=()=>{waitingForBind=action;document.getElementById("bindHint").textContent="Press a key for: "+bindNames[action];renderBindRows();};
+  row.append(label,button);
+  root.appendChild(row);
+ }
+}
+function normalizeKey(e){
+ if(e.code==="Space")return " ";
+ if(e.code==="ShiftLeft"||e.code==="ShiftRight")return "shift";
+ if(e.code==="Escape")return "escape";
+ if(e.code.startsWith("Key"))return e.code.slice(3).toLowerCase();
+ if(e.code.startsWith("Arrow"))return "arrow"+e.code.slice(5).toLowerCase();
+ if(e.key&&e.key.length===1)return e.key.toLowerCase();
+ return (e.key||"").toLowerCase();
+}
+function actionDown(action){return !!keys[keyBinds[action]];}
+function setGameKey(e,pressed){
+ const key=normalizeKey(e);
+ if(pressed && waitingForBind){
+  e.preventDefault();
+  if(key==="escape" && waitingForBind!=="pause"){
+   waitingForBind=null;
+   document.getElementById("bindHint").textContent="Binding cancelled.";
+   renderBindRows();
+   return;
+  }
+  const action=waitingForBind;
+  const duplicate=Object.keys(keyBinds).find(a=>a!==action&&keyBinds[a]===key);
+  if(duplicate)keyBinds[duplicate]=DEFAULT_BINDS[duplicate];
+  keyBinds[action]=key;
+  waitingForBind=null;
+  document.getElementById("bindHint").textContent="Saved!";
+  saveBinds();
+  return;
+ }
+ if(["w","a","s","d"," ","shift","f","arrowup","arrowdown","arrowleft","arrowright","escape"].includes(key))e.preventDefault();
+ if(pressed){
+  keys[key]=true;
+  if(key===keyBinds.pause && !e.repeat && running)togglePause();
+  if(key===keyBinds.camera && !e.repeat)cameraMode=(cameraMode+1)%3;
+ }else keys[key]=false;
+}
+window.addEventListener("keydown",e=>setGameKey(e,true),{capture:true});
+window.addEventListener("keyup",e=>setGameKey(e,false),{capture:true});
+window.addEventListener("blur",()=>{keys={};});
+document.body.tabIndex=0;
+window.addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+
+/* ------------------ ARENA ------------------ */
+
+function mat(color,rough=.65,metal=0){
+ return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+}
+function box(x,y,z,w,h,d,m){
+ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+ o.position.set(x,y,z);
+ o.castShadow=true;
+ o.receiveShadow=true;
+ scene.add(o);
+ return o;
+}
+
+const turf=mat(0x207c42);
+const darkTurf=mat(0x176636);
+const wallMat=new THREE.MeshStandardMaterial({color:0x274665,roughness:.4,metalness:.3,transparent:true,opacity:.65});
+const lineMat=new THREE.MeshBasicMaterial({color:0xffffff});
+const blueGlow=new THREE.MeshBasicMaterial({color:0x1aaaff});
+const redGlow=new THREE.MeshBasicMaterial({color:0xff3344});
+
+box(0,-.55,0,ARENA.W,1,ARENA.L,turf);
+
+for(let i=-4;i<=4;i++){
+ if(i%2===0){
+  box(i*10,.01,0,10,.025,ARENA.L,darkTurf);
+ }
+}
+
+function fieldLine(x,z,w,d){
+ box(x,.04,z,w,.06,d,lineMat);
+}
+fieldLine(0,0,ARENA.W,.22);
+fieldLine(0,-ARENA.L/2+1,ARENA.W,.3);
+fieldLine(0,ARENA.L/2-1,ARENA.W,.3);
+fieldLine(-ARENA.W/2+1,0,.3,ARENA.L);
+fieldLine(ARENA.W/2-1,0,.3,ARENA.L);
+
+const centerCircle=new THREE.Mesh(
+ new THREE.RingGeometry(13,13.3,64),
+ lineMat
+);
+centerCircle.rotation.x=-Math.PI/2;
+centerCircle.position.y=.07;
+scene.add(centerCircle);
+
+const centerDot=new THREE.Mesh(new THREE.CircleGeometry(.7,24),lineMat);
+centerDot.rotation.x=-Math.PI/2;
+centerDot.position.y=.07;
+scene.add(centerDot);
+
+// Side barriers
+box(-ARENA.W/2,ARENA.H/2,0,2,ARENA.H,ARENA.L,wallMat);
+box( ARENA.W/2,ARENA.H/2,0,2,ARENA.H,ARENA.L,wallMat);
+
+// Back wall segments leave goal opening
+const sideW=(ARENA.W-ARENA.GOAL_W)/2;
+for(const z of [-ARENA.L/2,ARENA.L/2]){
+ box(-ARENA.W/2+sideW/2,ARENA.H/2,z,sideW,ARENA.H,2,wallMat);
+ box( ARENA.W/2-sideW/2,ARENA.H/2,z,sideW,ARENA.H,2,wallMat);
+}
+
+// Goal decorations and net
+function makeGoal(z,color){
+ const g=new THREE.Group();
+ const fm=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.7,metalness:.5,roughness:.25});
+ const sign=Math.sign(z);
+ const W=ARENA.GOAL_W,H=ARENA.GOAL_H;
+
+ const postL=new THREE.Mesh(new THREE.BoxGeometry(.8,H,.8),fm);
+ postL.position.set(-W/2,H/2,z);
+ g.add(postL);
+
+ const postR=postL.clone();
+ postR.position.x=W/2;
+ g.add(postR);
+
+ const top=new THREE.Mesh(new THREE.BoxGeometry(W,.8,.8),fm);
+ top.position.set(0,H,z);
+ g.add(top);
+
+ // Back net
+ const net=new THREE.Mesh(
+  new THREE.BoxGeometry(W-1,H-1,10),
+  new THREE.MeshStandardMaterial({color,transparent:true,opacity:.09,side:THREE.DoubleSide})
+ );
+ net.position.set(0,H/2,z+sign*5);
+ g.add(net);
+
+ // Net grid
+ const grid=new THREE.GridHelper(W,12,color,0xffffff);
+ grid.position.set(0,H/2,z+sign*9);
+ grid.rotation.x=Math.PI/2;
+ grid.scale.y=H/12;
+ g.add(grid);
+
+ scene.add(g);
+}
+makeGoal(-ARENA.L/2,0xff3d50); // RED goal: Blue attacks here
+makeGoal( ARENA.L/2,0x2299ff); // BLUE goal: Red attacks here
+
+// Stadium stands
+const standMat=mat(0x1b3555);
+for(let i=0;i<7;i++){
+ const h=1.5;
+ const y=2+i*h;
+ box(-ARENA.W/2-6,y,0,10,h,ARENA.L+12,standMat);
+ box( ARENA.W/2+6,y,0,10,h,ARENA.L+12,standMat);
+ box(0,y,-ARENA.L/2-6,ARENA.W+20,h,10,standMat);
+ box(0,y, ARENA.L/2+6,ARENA.W+20,h,10,standMat);
+}
+
+// Stadium lights
+function stadiumLight(x,z){
+ const pole=mat(0x4c617a,.3,.7);
+ box(x,22,z,1,40,1,pole);
+ const lamp=new THREE.PointLight(0xffffff,45,95);
+ lamp.position.set(x,40,z);
+ scene.add(lamp);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(1.2,12,12),new THREE.MeshBasicMaterial({color:0xffffff}));
+ bulb.position.copy(lamp.position);
+ scene.add(bulb);
+}
+stadiumLight(-ARENA.W/2-10,-ARENA.L/2-10);
+stadiumLight( ARENA.W/2+10,-ARENA.L/2-10);
+stadiumLight(-ARENA.W/2-10, ARENA.L/2+10);
+stadiumLight( ARENA.W/2+10, ARENA.L/2+10);
+
+// Boost pads
+function createBoostPad(x,z){
+ const g=new THREE.Group();
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,.3,24),mat(0x344c65,.4,.6));
+ base.position.y=.2;
+ g.add(base);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(1.7,.18,8,24),new THREE.MeshBasicMaterial({color:0xffb52b}));
+ ring.rotation.x=Math.PI/2;
+ ring.position.y=.55;
+ g.add(ring);
+ const core=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,.3,16),new THREE.MeshBasicMaterial({color:0xffdd66}));
+ core.position.y=.55;
+ g.add(core);
+ g.position.set(x,0,z);
+ scene.add(g);
+ boostPads.push({x,z,mesh:g,cooldown:0});
+}
+for(const x of [-30,30]){
+ for(const z of [-50,-25,0,25,50]){
+  createBoostPad(x,z);
+ }
+}
+
+/* ------------------ BALL ------------------ */
+
+function makeBall(){
+ if(ball)scene.remove(ball);
+ const group=new THREE.Group();
+ const sphere=new THREE.Mesh(
+  new THREE.SphereGeometry(BALL_R,32,24),
+  new THREE.MeshStandardMaterial({color:0xf4f5fa,roughness:.35,metalness:.1})
+ );
+ sphere.castShadow=true;
+ sphere.receiveShadow=true;
+ group.add(sphere);
+
+ // Pattern panels
+ for(let i=0;i<8;i++){
+  const p=new THREE.Mesh(
+   new THREE.SphereGeometry(BALL_R*.98,8,8),
+   new THREE.MeshStandardMaterial({color:i%2?0x252a35:0xdddddd,roughness:.5})
+  );
+  p.scale.set(.36,.36,.36);
+  p.position.set(
+   Math.sin(i*2.4)*BALL_R*.6,
+   Math.cos(i*1.7)*BALL_R*.6,
+   Math.cos(i*2.4)*BALL_R*.6
+  );
+  group.add(p);
+ }
+ group.position.set(0,BALL_R,0);
+ scene.add(group);
+ group.velocity=V();
+ group.spin=V();
+ ball=group;
+}
+
+/* ------------------ CARS ------------------ */
+
+function makeCar(team,role,isHuman=false){
+ const group=new THREE.Group();
+ const color=team==="blue"?0x128aff:0xff354b;
+ const bodyMat=new THREE.MeshStandardMaterial({color,metalness:.55,roughness:.28});
+ const dark=mat(0x17212b,.3,.6);
+ const glass=new THREE.MeshStandardMaterial({color:0x132e44,metalness:.5,roughness:.15});
+
+ // Body
+ const body=new THREE.Mesh(new THREE.BoxGeometry(3.2,1.1,4.6),bodyMat);
+ body.position.y=1.15;
+ body.castShadow=true;
+ group.add(body);
+
+ // Hood
+ const hood=new THREE.Mesh(new THREE.BoxGeometry(3, .45,1.4),bodyMat);
+ hood.position.set(0,1.6,1.45);
+ group.add(hood);
+
+ // Cabin
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(2.15,1.05,2.05),glass);
+ cabin.position.set(0,2,-.25);
+ cabin.castShadow=true;
+ group.add(cabin);
+
+ // Rear spoiler
+ const spoiler=new THREE.Mesh(new THREE.BoxGeometry(2.8,.22,.35),bodyMat);
+ spoiler.position.set(0,1.95,-2.05);
+ group.add(spoiler);
+ const supports=new THREE.Mesh(new THREE.BoxGeometry(.2,.4,.2),dark);
+ supports.position.set(0,1.72,-2.05);
+ group.add(supports);
+
+ // Front lights
+ const lampMat=new THREE.MeshBasicMaterial({color:0xfff5c2});
+ for(const x of [-1,1]){
+  const lamp=new THREE.Mesh(new THREE.BoxGeometry(.65,.3,.1),lampMat);
+  lamp.position.set(x,1.25,2.32);
+  group.add(lamp);
+ }
+
+ // Wheels
+ const wheels=[];
+ for(const x of [-1.65,1.65]){
+  for(const z of [-1.45,1.45]){
+   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.68,.68,.45,18),dark);
+   wheel.rotation.z=Math.PI/2;
+   wheel.position.set(x,.65,z);
+   wheel.castShadow=true;
+   group.add(wheel);
+   wheels.push(wheel);
+  }
+ }
+
+ // Boost flames
+ const flames=[];
+ for(const x of [-.85,.85]){
+  const flame=new THREE.Mesh(
+   new THREE.ConeGeometry(.42,1.6,10),
+   new THREE.MeshBasicMaterial({color:0xff9d27})
+  );
+  flame.rotation.x=-Math.PI/2;
+  flame.position.set(x,1,-2.9);
+  flame.visible=false;
+  group.add(flame);
+  flames.push(flame);
+ }
+
+ // Team glow under car
+ const glow=new THREE.Mesh(
+  new THREE.CircleGeometry(2.3,24),
+  new THREE.MeshBasicMaterial({color:team==="blue"?0x168cff:0xff3344,transparent:true,opacity:.23})
+ );
+ glow.rotation.x=-Math.PI/2;
+ glow.position.y=.08;
+ group.add(glow);
+
+ scene.add(group);
+
+ return {
+  mesh:group,team,role,isHuman,
+  velocity:V(),boost:isHuman?100:75,
+  grounded:true,jumps:0,spaceHeld:false,
+  dodgeCooldown:0,dodgeTime:0,
+  aiStuck:0,aiLastPos:null,
+  wheels,flames,wallRide:false
+ };
+}
+
+function spawnCars(){
+ for(const c of cars)scene.remove(c.mesh);
+ cars=[];
+
+ player=makeCar(netActive?netTeam:"blue","striker",true);
+ player.mesh.position.set(0,0,netActive?(netTeam==="blue"?48:-48):48);
+ player.mesh.rotation.y=netActive?(netTeam==="blue"?Math.PI:0):Math.PI;
+ cars.push(player);
+
+ const bDef=makeCar("blue","defender");
+ bDef.mesh.position.set(-18,0,45);
+ bDef.mesh.rotation.y=Math.PI;
+ cars.push(bDef);
+
+ const bGoal=makeCar("blue","goalkeeper");
+ bGoal.mesh.position.set(0,0,63);
+ bGoal.mesh.rotation.y=Math.PI;
+ cars.push(bGoal);
+
+ const rStr=makeCar("red","striker");
+ rStr.mesh.position.set(0,0,-48);
+ cars.push(rStr);
+
+ const rDef=makeCar("red","defender");
+ rDef.mesh.position.set(18,0,-45);
+ cars.push(rDef);
+
+ const rGoal=makeCar("red","goalkeeper");
+ rGoal.mesh.position.set(0,0,-63);
+ cars.push(rGoal);
+}
+
+/* ------------------ PARTICLES ------------------ */
+
+function burst(pos,color,count=30,power=12){
+ for(let i=0;i<count;i++){
+  const p=new THREE.Mesh(
+   new THREE.SphereGeometry(.15+Math.random()*.22,6,6),
+   new THREE.MeshBasicMaterial({color})
+  );
+  p.position.copy(pos);
+  scene.add(p);
+  p.velocity=V(
+   (Math.random()-.5)*power,
+   Math.random()*power*.8,
+   (Math.random()-.5)*power
+  );
+  p.life=.5+Math.random()*.6;
+  particles.push(p);
+ }
+}
+function updateParticles(dt){
+ for(let i=particles.length-1;i>=0;i--){
+  const p=particles[i];
+  p.life-=dt;
+  p.position.addScaledVector(p.velocity,dt);
+  p.velocity.y-=10*dt;
+  p.scale.multiplyScalar(.98);
+  if(p.life<=0){
+   scene.remove(p);
+   particles.splice(i,1);
+  }
+ }
+}
+
+/* ------------------ PHYSICS ------------------ */
+
+function forwardVector(car){
+ return V(0,0,1).applyQuaternion(car.mesh.quaternion);
+}
+function rightVector(car){
+ return V(1,0,0).applyQuaternion(car.mesh.quaternion);
+}
+
+function drive(car,throttle,steer,boosting,dt){
+ const m=car.mesh;
+ const f=forwardVector(car);
+ const r=rightVector(car);
+
+ const airborne=!car.grounded;
+
+ // Boost acceleration
+ if(boosting && car.boost>0){
+  car.velocity.addScaledVector(f,(car.isHuman?62:48)*dt);
+  car.boost=Math.max(0,car.boost-(car.isHuman?32:22)*dt);
+  if(car.isHuman)boost=car.boost;
+ }else if(car.isHuman){
+  car.boost=Math.min(100,car.boost+12*dt);
+  boost=car.boost;
+ }
+
+ // Ground acceleration and reverse
+ const accel=airborne?20:CAR.ACCEL;
+ car.velocity.addScaledVector(f,throttle*accel*dt);
+
+ // Air control
+ if(airborne){
+  m.rotation.y+=steer*1.65*dt;
+  if(actionDown("left")&&car.isHuman)m.rotation.z=Math.min(.35,m.rotation.z+.8*dt);
+  else if(actionDown("right")&&car.isHuman)m.rotation.z=Math.max(-.35,m.rotation.z-.8*dt);
+  else m.rotation.z*=.96;
+  m.rotation.x*=.98;
+ }else{
+  const speed=car.velocity.length();
+  const turnFactor=Math.min(1,speed/7);
+  m.rotation.y+=steer*CAR.TURN*turnFactor*dt*Math.sign(throttle||1);
+
+  // Drift: less grip at high speed while turning
+  const forwardVel=f.clone().multiplyScalar(car.velocity.dot(f));
+  const sideways=car.velocity.clone().sub(forwardVel);
+  const grip=steer!==0 && speed>14 ? 2.2 : 7.5;
+  car.velocity.sub(sideways.multiplyScalar(Math.min(1,grip*dt)));
+
+  // Ground friction
+  if(Math.abs(throttle)<.01){
+   car.velocity.multiplyScalar(Math.max(0,1-.6*dt));
+  }
+ }
+
+ // Speed cap
+ const max=boosting?CAR.BOOST:CAR.MAX;
+ if(car.velocity.length()>max)car.velocity.setLength(max);
+
+ // Gravity
+ if(!car.grounded){
+  car.velocity.y-=GRAVITY*dt;
+ }
+
+ // Move
+ m.position.addScaledVector(car.velocity,dt);
+
+ // Ground contact
+ if(m.position.y<=0){
+  m.position.y=0;
+  if(car.velocity.y<0)car.velocity.y=0;
+  car.grounded=true;
+  car.jumps=0;
+  m.rotation.x*=.9;
+  m.rotation.z*=.9;
+ }else{
+  car.grounded=false;
+ }
+
+ // Jump & double jump
+ if(car.isHuman && actionDown("jump") && !car.spaceHeld){
+  if(car.jumps<2){
+   car.velocity.y=car.jumps===0?13:11;
+   car.jumps++;
+   car.grounded=false;
+   burst(m.position,0x65caff,8,4);
+  }
+ }
+ car.spaceHeld=actionDown("jump");
+
+ // Directional dodge
+ if(car.isHuman && actionDown("dodge") && car.dodgeCooldown<=0){
+  let dir=f.clone();
+  if(actionDown("left"))dir.addScaledVector(r,-1);
+  if(actionDown("right"))dir.addScaledVector(r,1);
+  if(actionDown("backward"))dir.addScaledVector(f,-1);
+  dir.normalize();
+
+  car.velocity.addScaledVector(dir,24);
+  car.velocity.y+=5;
+  car.dodgeCooldown=1.1;
+  car.dodgeTime=.25;
+  car.grounded=false;
+  burst(m.position,0x75d5ff,12,7);
+ }
+
+ car.dodgeCooldown=Math.max(0,car.dodgeCooldown-dt);
+ car.dodgeTime=Math.max(0,car.dodgeTime-dt);
+
+ // Wall riding / wall bounce
+ const halfW=ARENA.W/2-2;
+ const halfL=ARENA.L/2-2;
+
+ if(m.position.x<-halfW){
+  m.position.x=-halfW;
+  car.velocity.x=Math.abs(car.velocity.x)*.5;
+  if(boosting && m.position.y>1){
+   car.velocity.y=Math.max(car.velocity.y,2);
+   car.wallRide=true;
+  }
+ }
+ if(m.position.x>halfW){
+  m.position.x=halfW;
+  car.velocity.x=-Math.abs(car.velocity.x)*.5;
+  if(boosting && m.position.y>1){
+   car.velocity.y=Math.max(car.velocity.y,2);
+   car.wallRide=true;
+  }
+ }
+ if(m.position.z<-halfL){
+  m.position.z=-halfL;
+  car.velocity.z=Math.abs(car.velocity.z)*.5;
+ }
+ if(m.position.z>halfL){
+  m.position.z=halfL;
+  car.velocity.z=-Math.abs(car.velocity.z)*.5;
+ }
+
+ // Boost pad pickup
+ for(const pad of boostPads){
+  if(pad.cooldown>0)pad.cooldown-=dt;
+  if(pad.cooldown<=0 && m.position.distanceTo(V(pad.x,0,pad.z))<4){
+   car.boost=Math.min(100,car.boost+35);
+   pad.cooldown=5;
+   burst(V(pad.x,.8,pad.z),0xffd24b,15,7);
+  }
+ }
+
+ // Wheel animation
+ for(const w of car.wheels)w.rotation.x-=car.velocity.length()*dt*.3;
+
+ // Flame visuals
+ for(const flame of car.flames){
+  flame.visible=boosting && car.boost>0;
+  if(flame.visible)flame.scale.setScalar(.7+Math.random()*.5);
+ }
+}
+
+/* ------------------ SMART AI ------------------ */
+
+function predictBall(seconds){
+ return ball.position.clone().addScaledVector(ball.velocity,seconds);
+}
+
+function updateAI(car,dt){
+ const pos=car.mesh.position;
+ const team=car.team;
+ const ownGoalZ=team==="blue"?ARENA.L/2:-ARENA.L/2;
+ const enemyGoalZ=-ownGoalZ;
+
+ let target;
+
+ // Keeper: patrol the goal line and anticipate ball position
+ if(car.role==="goalkeeper"){
+  const predicted=predictBall(.7);
+  const x=THREE.MathUtils.clamp(predicted.x,-ARENA.GOAL_W/2+3,ARENA.GOAL_W/2-3);
+  target=V(x,0,ownGoalZ-(team==="blue"?-8:8));
+
+  if(Math.abs(ball.position.z-ownGoalZ)<35){
+   target.z=ownGoalZ-(team==="blue"?-3:3);
+  }
+ }else{
+  const predicted=predictBall(.65);
+  const towardEnemy=V(0,0,enemyGoalZ).sub(predicted).normalize();
+
+  if(car.role==="defender"){
+   target=predicted.clone().addScaledVector(towardEnemy,-13);
+   target.x+=team==="blue"?-8:8;
+  }else{
+   target=predicted.clone().addScaledVector(towardEnemy,-4);
+   target.x+=(car.team==="blue"?1:-1)*car.mesh.position.x*.08;
+  }
+ }
+
+ // Keep AI within safe arena
+ target.x=THREE.MathUtils.clamp(target.x,-ARENA.W/2+10,ARENA.W/2-10);
+ target.z=THREE.MathUtils.clamp(target.z,-ARENA.L/2+12,ARENA.L/2-12);
+
+ const to=target.clone().sub(pos);
+ to.y=0;
+ const desired=Math.atan2(to.x,to.z);
+ let diff=desired-car.mesh.rotation.y;
+ while(diff>Math.PI)diff-=Math.PI*2;
+ while(diff<-Math.PI)diff+=Math.PI*2;
+
+ let steer=THREE.MathUtils.clamp(diff*2.2,-1,1);
+ let throttle=1;
+
+ if(Math.abs(diff)>2.25)throttle=-.35;
+ if(Math.abs(diff)>1.3)throttle=.45;
+
+ // Avoid chasing teammates
+ for(const other of cars){
+  if(other===car || other.team!==car.team)continue;
+  const d=pos.distanceTo(other.mesh.position);
+  if(d<9){
+   const away=pos.clone().sub(other.mesh.position);
+   if(Math.abs(away.x)>Math.abs(away.z))steer+=away.x>0?.25:-.25;
+  }
+ }
+
+ // Recovery when stuck
+ if(!car.aiLastPos)car.aiLastPos=pos.clone();
+ if(pos.distanceTo(car.aiLastPos)<.05 && to.length()>8)car.aiStuck+=dt;
+ else car.aiStuck=0;
+ car.aiLastPos.copy(pos);
+
+ if(car.aiStuck>1.5){
+  throttle=-1;
+  steer=pos.x>0?-1:1;
+  car.aiStuck=0;
+ }
+
+ // AI conserves boost, uses it for approach
+ const boosting=car.boost>5 && to.length()>22 && Math.abs(diff)<.45 && Math.random()<.025;
+ if(boosting)car.boost-=18*dt;
+ else car.boost=Math.min(100,car.boost+7*dt);
+
+ drive(car,throttle,steer,boosting,dt);
+}
+
+/* ------------------ BALL ------------------ */
+
+function ballPhysics(dt){
+ ball.velocity.y-=GRAVITY*.8*dt;
+ ball.position.addScaledVector(ball.velocity,dt);
+
+ // Ground bounce
+ if(ball.position.y<BALL_R){
+  ball.position.y=BALL_R;
+  if(ball.velocity.y<0)ball.velocity.y=-ball.velocity.y*.68;
+  ball.velocity.x*=.985;
+  ball.velocity.z*=.985;
+  if(Math.abs(ball.velocity.y)<1.2)ball.velocity.y=0;
+ }
+
+ // Side walls
+ const side=ARENA.W/2-BALL_R;
+ if(ball.position.x<-side){
+  ball.position.x=-side;
+  ball.velocity.x=Math.abs(ball.velocity.x)*.78;
+ }
+ if(ball.position.x>side){
+  ball.position.x=side;
+  ball.velocity.x=-Math.abs(ball.velocity.x)*.78;
+ }
+
+ // Back walls leave goal opening
+ const back=ARENA.L/2-BALL_R;
+ const inGoal=Math.abs(ball.position.x)<ARENA.GOAL_W/2 && ball.position.y<ARENA.GOAL_H;
+
+ if(ball.position.z<-back && !inGoal){
+  ball.position.z=-back;
+  ball.velocity.z=Math.abs(ball.velocity.z)*.78;
+ }
+ if(ball.position.z>back && !inGoal){
+  ball.position.z=back;
+  ball.velocity.z=-Math.abs(ball.velocity.z)*.78;
+ }
+
+ // Score detection
+ if(ball.position.z<-ARENA.L/2-2 && Math.abs(ball.position.x)<ARENA.GOAL_W/2 && ball.position.y<ARENA.GOAL_H){
+  scoreGoal("blue"); // Ball in red goal: blue scores
+ }
+ if(ball.position.z>ARENA.L/2+2 && Math.abs(ball.position.x)<ARENA.GOAL_W/2 && ball.position.y<ARENA.GOAL_H){
+  scoreGoal("red"); // Ball in blue goal: red scores
+ }
+
+ // Spin
+ ball.rotation.x+=ball.velocity.z*dt*.12;
+ ball.rotation.z-=ball.velocity.x*dt*.12;
+
+ ball.velocity.multiplyScalar(Math.max(0,1-.012*dt));
+}
+
+function carBallCollision(){
+ for(const car of cars){
+  const pos=car.mesh.position.clone();
+  pos.y+=1.2;
+  const delta=ball.position.clone().sub(pos);
+  const d=delta.length();
+  const min=BALL_R+2.1;
+
+  if(d<min && d>0){
+   const normal=delta.normalize();
+   const relative=ball.velocity.clone().sub(car.velocity);
+   const closing=-relative.dot(normal);
+
+   // More forward power, much less automatic upward launch
+   const impulse=Math.max(0,closing)*.58+5+car.velocity.length()*.3;
+   ball.velocity.addScaledVector(normal,impulse);
+   ball.velocity.addScaledVector(forwardVector(car),Math.min(7,car.velocity.length()*.2));
+   ball.velocity.y+=Math.max(0,car.velocity.y*.15)+.25;
+
+   // Dodge hit power
+   if(car.dodgeTime>0)ball.velocity.addScaledVector(normal,15);
+
+   ball.position.copy(pos.addScaledVector(normal,min));
+   ball.velocity.clampLength(0,65);
+
+   if(car.isHuman)burst(ball.position,0xfff0a0,5,4);
+  }
+ }
+}
+
+function carCarCollision(){
+ for(let i=0;i<cars.length;i++){
+  for(let j=i+1;j<cars.length;j++){
+   const a=cars[i],b=cars[j];
+   const diff=b.mesh.position.clone().sub(a.mesh.position);
+   diff.y=0;
+   const d=diff.length();
+   if(d<3.6 && d>0){
+    diff.normalize();
+    a.mesh.position.addScaledVector(diff,-.15);
+    b.mesh.position.addScaledVector(diff,.15);
+    a.velocity.addScaledVector(diff,-2);
+    b.velocity.addScaledVector(diff,2);
+   }
+  }
+ }
+}
+
+/* ------------------ GOALS ------------------ */
+
+function scoreGoal(team){
+ if(goalTimer>0)return;
+
+ if(team==="blue")blueScore++;
+ else redScore++;
+
+ lastGoalTeam=team;
+ goalTimer=2.6;
+ goalFlash=1;
+ ball.velocity.set(0,0,0);
+ ball.position.set(0,BALL_R,0);
+
+ centerMessage=team==="blue"?"BLUE TEAM SCORES!":"RED TEAM SCORES!";
+ messageTime=2.5;
+ burst(V(0,8,team==="blue"?-ARENA.L/2:ARENA.L/2),team==="blue"?0x36aaff:0xff4050,70,25);
+
+ cars.forEach((car,i)=>{
+  const isBlue=car.team==="blue";
+  car.mesh.position.set((i%3-1)*12,0,isBlue?45:-45);
+  car.mesh.rotation.y=isBlue?Math.PI:0;
+  car.velocity.set(0,0,0);
+  car.jumps=0;
+  car.grounded=true;
+ });
+
+ updateScore();
+}
+
+function updateScore(){
+ ui.score.innerHTML=
+ '<span style="color:#42aaff">BLUE '+blueScore+'</span> - <span style="color:#ff5555">'+redScore+' RED</span>';
+}
+
+/* ------------------ CAMERA ------------------ */
+
+function updateCamera(dt, snap=false){
+ if(!player || !player.mesh)return;
+ const p=player.mesh.position;
+ const f=forwardVector(player);
+ let desired;
+ if(cameraMode===0){
+  // Always keep the chase camera safely above the pitch.
+  desired=p.clone().addScaledVector(f,-19).add(V(0,11,0));
+ }else if(cameraMode===1){
+  desired=p.clone().add(V(0,30,0));
+ }else{
+  desired=p.clone().addScaledVector(f,-12).add(V(0,7,0));
+ }
+ desired.y=Math.max(7,desired.y);
+ if(snap) camera.position.copy(desired);
+ else camera.position.lerp(desired,Math.min(1,dt*10));
+ const look=p.clone().addScaledVector(f,11);
+ look.y+=1.6;
+ camera.lookAt(look);
+ camera.updateMatrixWorld();
+}
+
+/* ------------------ PLATFORM LIFECYCLE ------------------ */
+// The previous file called these functions but never defined them.
+// Keep the game playable offline; platform SDK hooks can be added later.
+function platformGameplayStart(){
+  try{
+    if(window.PokiSDK && typeof window.PokiSDK.gameplayStart==="function"){
+      window.PokiSDK.gameplayStart();
+    }
+    if(window.CrazyGames && window.CrazyGames.SDK &&
+       window.CrazyGames.SDK.game &&
+       typeof window.CrazyGames.SDK.game.gameplayStart==="function"){
+      window.CrazyGames.SDK.game.gameplayStart();
+    }
+  }catch(error){
+    console.warn("Platform gameplayStart hook unavailable:",error);
+  }
+}
+function platformGameplayStop(){
+  try{
+    if(window.PokiSDK && typeof window.PokiSDK.gameplayStop==="function"){
+      window.PokiSDK.gameplayStop();
+    }
+    if(window.CrazyGames && window.CrazyGames.SDK &&
+       window.CrazyGames.SDK.game &&
+       typeof window.CrazyGames.SDK.game.gameplayStop==="function"){
+      window.CrazyGames.SDK.game.gameplayStop();
+    }
+  }catch(error){
+    console.warn("Platform gameplayStop hook unavailable:",error);
+  }
+}
+
+/* ------------------ GAME ------------------ */
+
+function startGame(){
+ blueScore=0;
+ redScore=0;
+ gameTime=180;
+ boost=100;
+ goalTimer=0;
+ gameOver=false;
+ messageTime=0;
+ centerMessage="KICK OFF!";
+ messageTime=1.4;
+
+ ui.menu.style.display="none";
+ ui.pause.style.display="none";
+ paused=false;
+ running=true;
+ platformGameplayStart();
+
+ keys={};
+ spawnCars();
+ if(netActive){
+  const remoteTeam=netTeam==="blue"?"red":"blue";
+  remotePlayer=makeCar(remoteTeam,"striker",true);
+  remotePlayer.mesh.position.set(0,0,remoteTeam==="blue"?48:-48);
+  remotePlayer.mesh.rotation.y=remoteTeam==="blue"?Math.PI:0;
+  cars.push(remotePlayer);
+ }
+ player.mesh.position.set(0,0,netActive?(netTeam==="blue"?48:-48):48);
+ player.mesh.rotation.set(0,netActive?(netTeam==="blue"?Math.PI:0):Math.PI,0);
+ player.velocity.set(0,0,0);
+ makeBall();
+ updateScore();
+ updateCamera(1,true);
+ document.body.focus();
+ clock.getDelta();
+}
+
+function togglePause(){
+ if(!running)return;
+ paused=!paused;
+ ui.pause.style.display=paused?"flex":"none";
+ if(paused)platformGameplayStop();
+ else platformGameplayStart();
+}
+
+function endGame(){
+ if(netActive&&netHost&&netSocket&&netRoom)netSocket.emit("finishMatch",{room:netRoom,blue:blueScore,red:redScore});
+ running=false;
+ gameOver=true;
+ platformGameplayStop();
+ ui.menu.style.display="flex";
+ ui.menuPanel.innerHTML=
+ '<h1>GAME OVER</h1>'+
+ '<h2>'+blueScore+' - '+redScore+'</h2>'+
+ '<p>'+ (blueScore>redScore?"BLUE TEAM WINS!":redScore>blueScore?"RED TEAM WINS!":"DRAW!")+'</p>'+
+ '<button onclick="startGame()">PLAY AGAIN</button>'+
+ '<button onclick="showMenu()">MAIN MENU</button>';
+}
+
+function showMenu(){
+ running=false;
+ paused=false;
+ platformGameplayStop();
+ ui.pause.style.display="none";
+ ui.menu.style.display="flex";
+ document.getElementById("modePanel").style.display="none";
+ ui.menuPanel.style.display="block";
+ renderMainMenu();
+}
+
+/* ------------------ MAIN LOOP ------------------ */
+
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.035);
+
+ if(running&&!paused){
+  if(goalTimer>0){
+   goalTimer-=dt;
+  }else{
+   gameTime-=dt;
+   if(gameTime<=0){
+    gameTime=0;
+    endGame();
+   }
+
+   if(player){
+    const throttle=(actionDown("forward")?1:0)-(actionDown("backward")?1:0);
+    const steer=(actionDown("right")?1:0)-(actionDown("left")?1:0);
+    drive(player,throttle,steer,actionDown("boost"),dt);
+    boost=player.boost;
+   }
+
+   for(const car of cars){
+    if(!car.isHuman)updateAI(car,dt);
+   }
+
+   ballPhysics(dt);
+   carBallCollision();
+   carCarCollision();
+
+   // Boost pad animation
+   for(const pad of boostPads){
+    pad.mesh.rotation.y+=dt*.7;
+    pad.mesh.children[1].rotation.z+=dt*1.5;
+    pad.mesh.visible=pad.cooldown<=0;
+   }
+  }
+
+  updateCamera(dt);
+  updateParticles(dt);
+
+  const m=Math.floor(gameTime/60);
+  const s=Math.floor(gameTime%60);
+  ui.clock.textContent=m+":"+String(s).padStart(2,"0");
+  ui.boostFill.style.width=boost+"%";
+  ui.boostNumber.textContent=Math.floor(boost)+"%";
+
+  if(messageTime>0){
+   messageTime-=dt;
+   ui.message.textContent=centerMessage;
+   if(messageTime<=0)ui.message.textContent="";
+  }
+ }
+
+ renderer.render(scene,camera);
+}
+
+/* ------------------ MODE MENU ------------------ */
+function showModeInfo(mode){
+ ui.menuPanel.style.display="none";
+ const panel=document.getElementById("modePanel");panel.style.display="block";
+ document.getElementById("modeTitle").textContent=mode.toUpperCase();
+ document.getElementById("serverConnectBox").style.display="block";
+ document.getElementById("matchControls").style.display="none";
+ document.getElementById("modeInfo").textContent=mode==="party"?"Connect to the server to create or join a private room.":"Connect to the server, then queue to find an opponent.";
+ netMode=mode;
+}
+function returnToMainMenu(){
+ document.getElementById("modePanel").style.display="none";
+ ui.menuPanel.style.display="block";
+}
+function renderMainMenu(){
+ ui.menuPanel.innerHTML=
+  '<h1>ROCKET SOCCER</h1>'+
+  '<h2>ULTIMATE 3v3</h2>'+
+  '<p>Choose your game mode.</p>'+
+  '<div class="modeGrid">'+
+  '<button id="onlineButton">🌐 ONLINE</button>'+
+  '<button id="rankedButton">🏆 RANKED</button>'+
+  '<button id="partyButton">👥 PARTY</button>'+
+  '<button id="localButton">🕹️ LOCAL PLAY</button></div>'+
+  '<button id="settingsButton">⚙️ SETTINGS / KEYBINDS</button>'+
+  '<p class="small">WASD · SPACE · SHIFT · F</p>'+
+  '<p class="small">Online & ranked require the multiplayer server.</p>';
+ bindMainMenuButtons();
+}
+function bindMainMenuButtons(){
+ const online=document.getElementById("onlineButton");
+ const ranked=document.getElementById("rankedButton");
+ const party=document.getElementById("partyButton");
+ const local=document.getElementById("localButton");
+ const settings=document.getElementById("settingsButton");
+ if(online)online.onclick=()=>showModeInfo("online");
+ if(ranked)ranked.onclick=()=>showModeInfo("ranked");
+ if(party)party.onclick=()=>showModeInfo("party");
+ if(local)local.onclick=startGame;
+ if(settings)settings.onclick=()=>{
+  document.getElementById("settingsOverlay").style.display="flex";
+  document.getElementById("bindHint").textContent="";
+  renderBindRows();
+ };
+}
+/* ------------------ BUTTONS ------------------ */
+
+bindMainMenuButtons();
+document.getElementById("modeBackButton").onclick=returnToMainMenu;
+function networkStatus(message){document.getElementById("networkStatus").textContent=message;}
+function connectMultiplayer(){
+ if(!window.io){networkStatus("Socket.IO failed to load. Check internet connection.");return;}
+ let url=document.getElementById("serverUrl").value.trim();
+ if(!url){networkStatus("Enter your server address first.");return;}
+ if(netSocket)netSocket.disconnect();
+ networkStatus("Connecting...");
+ netSocket=io(url,{transports:["websocket","polling"]});
+ netSocket.on("connect",()=>{networkStatus("Connected! Choose a match below.");document.getElementById("matchControls").style.display="block";});
+ netSocket.on("connect_error",e=>networkStatus("Connection failed: "+e.message));
+ netSocket.on("queueStatus",m=>{document.getElementById("modeInfo").textContent=m;});
+ netSocket.on("roomCreated",d=>{netRoom=d.code;document.getElementById("roomCodeDisplay").textContent="ROOM CODE: "+d.code;document.getElementById("modeInfo").textContent="Share this code with a friend. Waiting for them...";});
+ netSocket.on("matchFound",d=>{netRoom=d.room;netTeam=d.team;netHost=!!d.host;netActive=true;document.getElementById("modeInfo").textContent="Opponent found! Loading match...";startGame();});
+ netSocket.on("peerState",d=>{if(!netActive)return;netState=d;if(remotePlayer&&d.player){remotePlayer.mesh.position.set(d.player.x,d.player.y,d.player.z);remotePlayer.mesh.rotation.y=d.player.ry;remotePlayer.velocity.set(d.player.vx||0,d.player.vy||0,d.player.vz||0);}if(!netHost&&d.ball&&ball){ball.position.set(d.ball.x,d.ball.y,d.ball.z);ball.velocity.set(d.ball.vx,d.ball.vy,d.ball.vz);}});
+ netSocket.on("matchState",d=>{if(!netHost){blueScore=d.blue;redScore=d.red;gameTime=d.time;updateScore();}});
+ netSocket.on("rankUpdate",d=>{document.getElementById("modeInfo").textContent="Ranked result: "+d.message+" Your rating: "+d.rating;});
+ netSocket.on("roomError",m=>networkStatus(m));
+}
+document.getElementById("connectServerButton").onclick=connectMultiplayer;
+document.getElementById("findMatchButton").onclick=()=>{if(netSocket&&netSocket.connected)netSocket.emit("queue","casual");else networkStatus("Connect first.");};
+document.getElementById("findRankedButton").onclick=()=>{if(netSocket&&netSocket.connected)netSocket.emit("queue","ranked");else networkStatus("Connect first.");};
+document.getElementById("createPartyButton").onclick=()=>{if(netSocket&&netSocket.connected)netSocket.emit("createRoom");else networkStatus("Connect first.");};
+document.getElementById("joinPartyButton").onclick=()=>{let code=document.getElementById("partyCodeInput").value.trim().toUpperCase();if(netSocket&&netSocket.connected&&code)netSocket.emit("joinRoom",code);else networkStatus("Connect and enter a room code.");};
+
+document.getElementById("closeSettingsButton").onclick=()=>{
+ waitingForBind=null;
+ document.getElementById("settingsOverlay").style.display="none";
+};
+document.getElementById("resetBindsButton").onclick=()=>{
+ keyBinds={...DEFAULT_BINDS};
+ waitingForBind=null;
+ document.getElementById("bindHint").textContent="Default controls restored.";
+ saveBinds();
+};
+document.getElementById("resumeButton").onclick=togglePause;
+document.getElementById("restartButton").onclick=startGame;
+document.getElementById("mainMenuButton").onclick=showMenu;
+
+// Multiplayer relay: send local car movement and host match snapshot.
+setInterval(()=>{
+ if(!netSocket||!netSocket.connected||!netActive||!running||!player||!ball)return;
+ const p=player.mesh.position;
+ netSocket.emit("playerState",{x:p.x,y:p.y,z:p.z,ry:player.mesh.rotation.y,vx:player.velocity.x,vy:player.velocity.y,vz:player.velocity.z,
+  ball:netHost?{x:ball.position.x,y:ball.position.y,z:ball.position.z,vx:ball.velocity.x,vy:ball.velocity.y,vz:ball.velocity.z}:undefined,
+  match:netHost?{blue:blueScore,red:redScore,time:gameTime}:undefined});
+},60);
+
+animate();
+</script>
+</body>
+</html>
